@@ -94,9 +94,15 @@ is otherwise clean still fails review if it breaks these.
   `Command` / `CommandBase` / `SubsystemBase`-owned inline command, plus every `Commands.runOnce(...)`
   and `startEnd(...)` factory complex enough to warrant a named class. The log line must identify
   *which* command ran — `getName()`, the class name, or a hardcoded string that matches it.
-  - Preferred: `DataLogManager.log("ArmToPosition initialized")` — persists to the on-robot log, so
-    it survives past the DS console and is available for post-match review.
-  - Acceptable: `System.out.println("ArmToPosition initialized")` — visible in the DS console only.
+  - Preferred: `DataLogManager.log("ArmToPosition initialized")` — writes a timestamped entry to the
+    `messages` log *and* prints to stdout. Both, always: `log()` calls `System.out.println()`
+    internally and there is no flag to suppress it.
+  - Acceptable: `System.out.println("ArmToPosition initialized")`. Note that this usually reaches the
+    log file too — `DataLogManager.logConsoleOutput(boolean)` defaults to **enabled**, so console
+    output is captured. The advantages of `log()` are narrower than they first appear: it produces
+    structured `messages` entries that tooling filters more cleanly than scraped console text, it
+    keeps working if someone calls `logConsoleOutput(false)`, and it is captured even before
+    `DataLogManager.start()` has run (console capture is not).
   - A command with an empty `initialize()`, or no `initialize()` override at all, is a violation.
     Add the override with the log statement.
   - **Why:** without this, a stalled autonomous is nearly impossible to diagnose. The match log shows
@@ -106,6 +112,8 @@ is otherwise clean still fails review if it breaks these.
   - **This does not conflict with the logging rule under Competition-day performance below.** That
     rule bans prints in `periodic()` and `execute()`, which run every 20ms. `initialize()` runs once
     per scheduling, so the cost is negligible. Required in `initialize()`, banned in `execute()`.
+    This applies to `DataLogManager.log()` as well — it is `synchronized` and performs a blocking
+    stdout write, so it is no cheaper than a bare `println` and must stay out of the 50Hz methods.
 
 ---
 
