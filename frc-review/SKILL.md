@@ -84,10 +84,35 @@ If the codebase uses swerve (YAGSL, SwerveLib, or custom), run these in addition
 
 ---
 
+### TEAM REQUIREMENTS — Bullbots conventions, non-negotiable
+
+These are team standards, not optional style preferences. Flag every violation. A codebase that
+is otherwise clean still fails review if it breaks these.
+
+**Command entry logging**
+- **Every command's `initialize()` must log that the command started.** Check every class extending
+  `Command` / `CommandBase` / `SubsystemBase`-owned inline command, plus every `Commands.runOnce(...)`
+  and `startEnd(...)` factory complex enough to warrant a named class. The log line must identify
+  *which* command ran — `getName()`, the class name, or a hardcoded string that matches it.
+  - Preferred: `DataLogManager.log("ArmToPosition initialized")` — persists to the on-robot log, so
+    it survives past the DS console and is available for post-match review.
+  - Acceptable: `System.out.println("ArmToPosition initialized")` — visible in the DS console only.
+  - A command with an empty `initialize()`, or no `initialize()` override at all, is a violation.
+    Add the override with the log statement.
+  - **Why:** without this, a stalled autonomous is nearly impossible to diagnose. The match log shows
+    which commands were actually scheduled and in what order, which immediately separates "the
+    command never ran" from "the command ran but its exit condition never fired." This is the
+    fastest path from a failed match to a root cause.
+  - **This does not conflict with the logging rule under Competition-day performance below.** That
+    rule bans prints in `periodic()` and `execute()`, which run every 20ms. `initialize()` runs once
+    per scheduling, so the cost is negligible. Required in `initialize()`, banned in `execute()`.
+
+---
+
 ### WARNINGS — likely to cause problems at competition
 
 **Competition-day performance**
-- `System.out.println()` / `printf` / Python `print()` inside any `periodic()` or `execute()` method — runs every 20ms, floods logs, can cause loop overruns
+- `System.out.println()` / `printf` / Python `print()` inside any `periodic()` or `execute()` method — runs every 20ms, floods logs, can cause loop overruns. This applies to the 50Hz methods only; logging in `initialize()` is *required* — see Team Requirements above.
 - More than ~8–10 `SmartDashboard.putX()` / `Shuffleboard.getTab()...withWidget()` calls per periodic cycle — networktables writes have overhead
 - `DataLogManager` or `SignalLogger` not initialized — no logs to review after a match-ending fault
 - `Robot.java` or `RobotContainer` constructor doing slow initialization (camera streams, long sleeps, firmware version checks) that could cause the DS to report "Robot code not started"
@@ -147,6 +172,18 @@ Use this exact structure. Omit any section that has zero findings — don't writ
 
 ---
 
+## Team Requirement Violations
+
+> Bullbots conventions. These are required, not optional — fix them regardless of severity.
+
+### [Requirement name]
+**Files:** `ArmToPosition.java:18`, `DriveDistance.java:24`, `ShootNote.java:31`
+**Requirement:** [What the standard is]
+**Violations:** [count] of [total checked]
+**Fix:** [Specific code change]
+
+---
+
 ## Warnings
 
 > Likely to cause problems at competition. Fix before your first event.
@@ -167,11 +204,12 @@ Use this exact structure. Omit any section that has zero findings — don't writ
 
 ## Summary
 
-| Category   | Count |
-|------------|-------|
-| Critical   | N     |
-| Warnings   | N     |
-| Suggestions| N     |
+| Category          | Count |
+|-------------------|-------|
+| Critical          | N     |
+| Team Requirements | N     |
+| Warnings          | N     |
+| Suggestions       | N     |
 
 **Overall assessment:** [2–3 sentences. What is the team's biggest risk? What are they doing well? What should they tackle first?]
 ```
